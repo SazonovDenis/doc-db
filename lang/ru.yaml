@@ -16,3 +16,4 @@ description: Описание
 field: Поле
 type: Тип
 relationships: Связи
+tables_no_diagram: Таблицы без диаграмм

@@ -158,6 +158,7 @@ diagrams:
     tables: [ Table1, Table2: { hide_references: [ column3 ] } ]  # стрелки по column3 у Table2 не рисуются
     hide_fields: [ Table1 ]  # таблицы диаграммы без полей - только заголовок
     top: [ Table1 ]          # подсказка раскладке: выше связанных таблиц (bottom - ниже)
+    hidden: true             # не показывать диаграмму; её таблицы всё равно считаются имеющими диаграмму
 tables:
   TableName:
     title: "Краткое название"

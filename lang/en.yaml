@@ -16,3 +16,4 @@ description: Description
 field: Field
 type: Type
 relationships: Relationships
+tables_no_diagram: Tables without diagrams

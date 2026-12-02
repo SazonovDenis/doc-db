@@ -159,6 +159,7 @@ diagrams:
     tables: [ Table1, Table2: { hide_references: [ column3 ] } ]  # no arrows for Table2.column3
     hide_fields: [ Table1 ]  # diagram tables without fields - header only
     top: [ Table1 ]          # layout hint: above the linked tables (bottom - below)
+    hidden: true             # do not show the diagram; its tables still count as having a diagram
 tables:
   TableName:
     title: "Short name"

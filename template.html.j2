@@ -124,12 +124,15 @@ table.consts td { padding: 2px 8px; border: 1px solid #ddd; color: var(--c-main)
 {% block toc %}
 <h2>{{ t.contents }}</h2>
 <ul class="toc">
-{% if diagrams_doc %}
+{% if diagrams_doc or tables_no_diagram %}
   <li><a href="#_diagrams"><h3>{{ t.diagrams }}</h3></a>
     <ul class="toc" style="margin-left:16px">
     {% for gname, ginfo in diagrams_doc.items() %}
       <li><a href="#diag_{{ gname }}">{{ ginfo.title | default(gname) }}</a></li>
     {% endfor %}
+    {% if tables_no_diagram %}
+      <li><a href="#_no_diagram">{{ t.tables_no_diagram }} ({{ tables_no_diagram | length }})</a></li>
+    {% endif %}
     </ul>
   </li>
 {% endif %}
@@ -147,7 +150,7 @@ table.consts td { padding: 2px 8px; border: 1px solid #ddd; color: var(--c-main)
 {% endblock %}
 
 {% block content %}
-{% if diagrams_doc %}
+{% if diagrams_doc or tables_no_diagram %}
 <h2><a id="_diagrams"></a>{{ t.diagrams }}</h2>
 {% for gname, ginfo in diagrams_doc.items() %}
 <div class="diagram-group">
@@ -160,6 +163,16 @@ table.consts td { padding: 2px 8px; border: 1px solid #ddd; color: var(--c-main)
   {% endif %}
 </div>
 {% endfor %}
+{% if tables_no_diagram %}
+<div class="diagram-group">
+  <h3><a id="_no_diagram"></a>{{ t.tables_no_diagram }} ({{ tables_no_diagram | length }})</h3>
+  <div class="table-diag-list">
+    {% for tname in tables_no_diagram %}
+    <a href="#tbl_{{ tname }}">{{ tname }}</a>{% if not loop.last %}, {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 {% endif %}
 
 <h2><a id="_tables"></a>{{ t.tables }}</h2>

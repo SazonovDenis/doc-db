@@ -50,7 +50,7 @@ PLANTUML_JAR = SCRIPT_DIR / "lib" / "plantuml.jar"
 
 # Ключи, которые может содержать db-desc.yaml; всё остальное - опечатка или устаревшее
 DOC_KEYS = {"title", "subtitle", "diagrams", "tables"}
-DIAGRAM_KEYS = {"title", "description", "tables", "hide_fields", "top", "bottom"}
+DIAGRAM_KEYS = {"title", "description", "tables", "hide_fields", "top", "bottom", "hidden"}
 # таблица в списке диаграммы - имя или {имя: {...}} с этими ключами
 DIAGRAM_TABLE_KEYS = {"hide_references"}
 TABLE_KEYS = {"title", "description", "columns", "constants_from"}
@@ -554,7 +554,11 @@ def order_columns(cols, pk, tdoc, refs):
 
 def generate_html(schema, all_refs, doc, consts, template_file, output_file, variables):
     tables_doc = doc.get("tables") or {}
-    diagrams_doc = doc.get("diagrams") or {}
+    all_diagrams = doc.get("diagrams") or {}
+    # hidden-диаграммы не показываются и не строятся, но их таблицы считаются имеющими диаграмму
+    diagrams_doc = {g: i for g, i in all_diagrams.items() if not i.get("hidden")}
+    in_diagram = {t for i in all_diagrams.values() for t in i.get("tables") or []}
+    tables_no_diagram = sorted(t for t in schema if t not in in_diagram) if all_diagrams else []
     table_constants, col_constants = resolve_constants(doc, consts)
 
     column_order = {}
@@ -599,6 +603,7 @@ def generate_html(schema, all_refs, doc, consts, template_file, output_file, var
         all_refs=all_refs,
         tables_doc=tables_doc,
         diagrams_doc=diagrams_doc,
+        tables_no_diagram=tables_no_diagram,
         sorted_tables=sorted(schema.keys()),
         table_svgs=table_svgs,
         group_svgs=group_svgs,
