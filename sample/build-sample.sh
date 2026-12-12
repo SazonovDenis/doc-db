@@ -6,4 +6,4 @@ TOOL=..
 "$TOOL/import-struct" --flyway db/migration
 # исходники Java примера - в src, а не в */src/main/java
 "$TOOL/import-consts" --src src
-"$TOOL/gen-html" -ru --strict
+"$TOOL/gen-html" --strict

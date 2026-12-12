@@ -1,20 +1,20 @@
 package example;
 
 /**
- * Статус заказа: значения orders.status.
+ * Order status: values of orders.status.
  */
 public final class OrderStatus {
 
-    /** Новый: создан, не оплачен */
+    /** New: created, not paid */
     public static final int NEW = 1;
 
-    /** Оплачен: оплата получена, ждёт отгрузки */
+    /** Paid: payment received, awaiting shipment */
     public static final int PAID = 2;
 
-    /** Отгружен: передан в доставку */
+    /** Shipped: handed over for delivery */
     public static final int SHIPPED = 3;
 
-    // Отменён: отменён покупателем или магазином
+    // Cancelled: cancelled by the customer or the shop
     public static final int CANCELLED = 4;
 
     private OrderStatus() {

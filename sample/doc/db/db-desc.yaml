@@ -1,40 +1,40 @@
-title: "Магазин"
-subtitle: "Пример doc-db: связанные таблицы, диаграммы, справочники .tsv"
+title: "Shop"
+subtitle: "doc-db sample: related tables, diagrams, .tsv dictionaries"
 diagrams:
   sales:
-    title: "Продажи"
-    description: "Заказ и его оплата."
+    title: "Sales"
+    description: "An order and its payment."
     tables: [ customers, warehouses, orders, payments ]
 tables:
   customers:
-    title: "Покупатели"
+    title: "Customers"
     columns:
-      id: "Идентификатор"
-      name: "Имя покупателя"
-      email: "Почта для уведомлений"
+      id: "Identifier"
+      name: "Customer name"
+      email: "Email for notifications"
   warehouses:
-    title: "Склады"
+    title: "Warehouses"
     columns:
-      id: "Идентификатор"
-      city: "Город склада"
+      id: "Identifier"
+      city: "Warehouse city"
   orders:
-    title: "Заказы"
+    title: "Orders"
     description: |
-      Заказ покупателя. Отгружается с одного склада, оплачивается одной или несколькими оплатами.
+      A customer order. Shipped from one warehouse, paid with one or several payments.
     columns:
-      id: "Идентификатор"
-      customer_id: "Покупатель"
-      warehouse_id: "Склад отгрузки; пусто, пока склад не выбран"
+      id: "Identifier"
+      customer_id: "Customer"
+      warehouse_id: "Shipping warehouse; empty until a warehouse is chosen"
       status:
-        title: "Статус"
+        title: "Status"
         constants_from: example.OrderStatus
-      created_at: "Когда создан"
+      created_at: "When created"
   payments:
-    title: "Оплаты"
+    title: "Payments"
     columns:
-      id: "Идентификатор"
-      order_id: "Оплачиваемый заказ"
+      id: "Identifier"
+      order_id: "Order being paid"
       method:
-        title: "Способ оплаты"
+        title: "Payment method"
         constants_from: doc/dict/payment-method.tsv
-      amount: "Сумма, руб."
+      amount: "Amount, RUB"

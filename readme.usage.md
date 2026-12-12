@@ -98,7 +98,7 @@ tables:
   orders:
     columns:
       status:
-        title: "Статус"
+        title: "Status"
         constants_from: example.OrderStatus
 ```
 
@@ -108,20 +108,20 @@ Class `sample/src/example/OrderStatus.java`:
 package example;
 
 /**
- * Статус заказа: значения orders.status.
+ * Order status: values of orders.status.
  */
 public final class OrderStatus {
 
-    /** Новый: создан, не оплачен */
+    /** New: created, not paid */
     public static final int NEW = 1;
 
-    /** Оплачен: оплата получена, ждёт отгрузки */
+    /** Paid: payment received, awaiting shipment */
     public static final int PAID = 2;
 
-    /** Отгружен: передан в доставку */
+    /** Shipped: handed over for delivery */
     public static final int SHIPPED = 3;
 
-    // Отменён: отменён покупателем или магазином
+    // Cancelled: cancelled by the customer or the shop
     public static final int CANCELLED = 4;
 
     private OrderStatus() {
@@ -137,10 +137,10 @@ classes:
   example.OrderStatus:
     file: src/example/OrderStatus.java
     constants:
-      - { name: NEW, value: '1', description: 'Новый: создан, не оплачен' }
-      - { name: PAID, value: '2', description: 'Оплачен: оплата получена, ждёт отгрузки' }
-      - { name: SHIPPED, value: '3', description: 'Отгружен: передан в доставку' }
-      - { name: CANCELLED, value: '4', description: 'Отменён: отменён покупателем или магазином' }
+      - { name: NEW, value: '1', description: 'New: created, not paid' }
+      - { name: PAID, value: '2', description: 'Paid: payment received, awaiting shipment' }
+      - { name: SHIPPED, value: '3', description: 'Shipped: handed over for delivery' }
+      - { name: CANCELLED, value: '4', description: 'Cancelled: cancelled by the customer or the shop' }
 ```
 
 Result - the documentation shows the possible values of the `orders.status` field:

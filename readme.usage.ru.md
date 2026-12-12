@@ -87,10 +87,10 @@ tables:
 FQN в каталогах исходников; из него берутся `public static final` константы с комментарием перед ними
 (`/** ... */` или `//`). Класс не найден - ошибка, код выхода 1.
 
-**Пример** - из каталога [sample](sample) (`sample/build-sample.sh` запускает `import-consts --src src`: исходники
+**Пример** - из каталога [sample.ru](sample.ru) (`sample.ru/build-sample.sh` запускает `import-consts --src src`: исходники
 примера лежат в `src`, а не в `*/src/main/java`).
 
-Ссылка на класс в `sample/doc/db/db-desc.yaml`:
+Ссылка на класс в `sample.ru/doc/db/db-desc.yaml`:
 
 ```yaml
 tables:
@@ -101,7 +101,7 @@ tables:
         constants_from: example.OrderStatus
 ```
 
-Класс `sample/src/example/OrderStatus.java`:
+Класс `sample.ru/src/example/OrderStatus.java`:
 
 ```java
 package example;
@@ -129,7 +129,7 @@ public final class OrderStatus {
 }
 ```
 
-Что получается в `sample/doc/db/db-consts.yaml`:
+Что получается в `sample.ru/doc/db/db-consts.yaml`:
 
 ```yaml
 classes:
@@ -144,7 +144,7 @@ classes:
 
 Итог - в документации для поля `orders.status` показаны возможные значения:
 
-![readme.orders.status.png](sample/img/readme.orders.status.png)
+![readme.orders.status.png](sample.ru/img/readme.orders.status.png)
 
 ### Формат описания структуры базы в db-desc.yaml
 
