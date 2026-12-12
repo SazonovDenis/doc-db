@@ -1,8 +1,9 @@
 # The doc-db tool
 
-[Утилита doc-db (readme.ru)](readme.ru.md).
+**RUS:** [Утилита doc-db](readme.ru.md).
 
-Database documentation in one command: a self-contained HTML file you can open, send or publish on a website.
+Keep the descriptions of fields and tables in YAML, then get an HTML file with ER diagrams and a card for every table in one command.
+The file is self-contained: you can open it, send it or publish it on a website.
 
 The tool reads the structure by itself:
 
