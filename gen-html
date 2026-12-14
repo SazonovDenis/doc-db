@@ -50,7 +50,7 @@ PLANTUML_JAR = SCRIPT_DIR / "lib" / "plantuml.jar"
 
 # Ключи, которые может содержать db-desc.yaml; всё остальное - опечатка или устаревшее
 DOC_KEYS = {"title", "subtitle", "diagrams", "tables"}
-DIAGRAM_KEYS = {"title", "description", "tables", "hide_fields", "top", "bottom", "hidden"}
+DIAGRAM_KEYS = {"title", "description", "tables", "hide_fields", "top", "bottom", "left", "right", "hidden"}
 # таблица в списке диаграммы - имя или {имя: {...}} с этими ключами
 DIAGRAM_TABLE_KEYS = {"hide_references"}
 TABLE_KEYS = {"title", "description", "columns", "constants_from"}
@@ -139,13 +139,14 @@ def check_doc(schema, doc, strict=False):
                 if c not in schema[t]["columns"]:
                     errors.append(f"  [extra column]   {where}.{t}.hide_references: {c}  (not in schema)")
         dups(f"{where}.tables", gtables)
-        for key in ("hide_fields", "top", "bottom"):
+        for key in ("hide_fields", "top", "bottom", "left", "right"):
             dups(f"{where}.{key}", g.get(key) or [])
             for t in g.get(key) or []:
                 if t not in gtables:
                     errors.append(f"  [extra table]    {where}.{key}: {t}  (not in diagram tables)")
-        for t in sorted(set(g.get("top") or []) & set(g.get("bottom") or [])):
-            errors.append(f"  [bad value]      {where}: {t}  (both in top and bottom)")
+        for a, b in (("top", "bottom"), ("left", "right")):
+            for t in sorted(set(g.get(a) or []) & set(g.get(b) or [])):
+                errors.append(f"  [bad value]      {where}: {t}  (both in {a} and {b})")
 
     undocumented = 0
     tables_doc = doc.get("tables") or {}
@@ -323,6 +324,60 @@ def find_plantuml():
     return str(PLANTUML_JAR) if PLANTUML_JAR.exists() else None
 
 
+def _path_points(d, steps=50):
+    """Точки линии стрелки по атрибуту d: PlantUML пишет M x,y и затем кубические кривые C."""
+    nums = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", d)]
+    pts = list(zip(nums[::2], nums[1::2]))
+    res = []
+    for i in range(0, len(pts) - 3, 3):
+        for k in range(steps + 1):
+            t = k / steps
+            w = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t ** 2 * (1 - t), t ** 3)
+            res.append(tuple(sum(c * p[axis] for c, p in zip(w, pts[i:i + 4])) for axis in (0, 1)))
+    return res
+
+
+def _center_label(link):
+    """
+    <g> одной стрелки: PlantUML ставит подпись сбоку от линии - сдвигаем её на линию, на белом фоне.
+    Подпись горизонтальной стрелки (над линией) и петли таблицы на себя остаётся на месте.
+    """
+    group = link.group(0)
+    path = re.search(r'<path[^>]* d="([^"]+)"', group)
+    texts = re.findall(r'<text[^>]* textLength="([\d.]+)" x="([\d.]+)" y="([\d.]+)"', group)
+    ends = re.match(r'<g[^>]* id="link_([^"]+)"', group)
+    half = len(ends.group(1)) // 2 if ends else 0
+    if not path or not texts or (ends and ends.group(1)[:half] == ends.group(1)[half + 1:]):
+        return group
+    width = max(float(t[0]) for t in texts)
+    center = min(float(t[1]) for t in texts) + width / 2
+    # середина строк по высоте: y - базовая линия, буквы выше неё
+    middle = sum(float(t[2]) for t in texts) / len(texts) - 4
+    points = _path_points(path.group(1))
+    crossings = [x1 + (x2 - x1) * (middle - y1) / (y2 - y1)
+                 for (x1, y1), (x2, y2) in zip(points, points[1:]) if y1 != y2 and min(y1, y2) <= middle <= max(y1, y2)]
+    if not crossings:
+        return group
+    line_x = min(crossings, key=lambda x: abs(x - center))
+    if abs(line_x - center) > width / 2 + 20:
+        return group  # это не соседний участок линии
+
+    def move(m):
+        return f'{m.group(1)}x="{line_x - float(m.group(2)) / 2:.2f}"'
+
+    group = re.sub(r'(<text[^>]* textLength="([\d.]+)" )x="[\d.]+"', move, group)
+    # белый фон под подписью, чтобы линия не перечёркивала буквы
+    ys = [float(t[2]) for t in texts]
+    rect = (f'<rect x="{line_x - width / 2 - 3:.2f}" y="{min(ys) - 12:.2f}" width="{width + 6:.2f}" '
+            f'height="{max(ys) - min(ys) + 16:.2f}" fill="#fff"/>')
+    return group.replace("<text", rect + "<text", 1)
+
+
+def center_labels(svg):
+    """Подписи стрелок - по центру линии."""
+    return re.sub(r'<g [^>]*id="link_[^"]*">.*?</g>', _center_label, svg, flags=re.S)
+
+
 def run_plantuml(puml_text):
     """Run plantuml on puml_text, return SVG string or None. Результат кэшируется в PLANTUML_CACHE."""
     cached = PLANTUML_CACHE / (hashlib.sha1(puml_text.encode("utf-8")).hexdigest() + ".svg")
@@ -437,6 +492,18 @@ def _puml_refs_group(gid, col, tnames, tables_doc, focal_table, per_line):
     return lines
 
 
+# колонки в подписи стрелки - каждая со своей строки; \n здесь - два символа, перенос делает PlantUML
+LABEL_SEP = ",\\n"
+
+
+def cols_by_table(pairs):
+    """(таблица, колонка) -> {таблица: подпись из колонок}: несколько ссылок между таблицами - одна стрелка."""
+    res = {}
+    for table, col in pairs:
+        res.setdefault(table, []).append(col)
+    return {table: LABEL_SEP.join(cols) for table, cols in res.items()}
+
+
 def puml_refs_diagram(focal_table, tables, all_refs, tables_doc):
     """Per-table refs diagram: focal + neighbors."""
     incoming = {}  # table -> [col]
@@ -470,21 +537,19 @@ def puml_refs_diagram(focal_table, tables, all_refs, tables_doc):
         by_cols = {}
         for t, cols in incoming.items():
             if t in outgoing.values():
-                for col in cols:
-                    lines.append(f"{t} --> {focal_table} : {col}")  # нарисована отдельно - связи в обе стороны
+                lines.append(f"{t} --> {focal_table} : {LABEL_SEP.join(cols)}")  # нарисована отдельно - связи в обе стороны
             else:
-                by_cols.setdefault(", ".join(sorted(cols)), []).append(t)
+                by_cols.setdefault(LABEL_SEP.join(sorted(cols)), []).append(t)
         per_line = 1 if len(by_cols) > REFS_MAX_FRAMES_WIDE else REFS_PER_LINE
         for i, (cols, tnames) in enumerate(sorted(by_cols.items())):
             lines += _puml_refs_group(f"_refs_{i}", cols, tnames, tables_doc, focal_table, per_line)
     else:
         for t, cols in incoming.items():
-            for col in cols:
-                lines.append(f"{t} --> {focal_table} : {col}")
+            lines.append(f"{t} --> {focal_table} : {LABEL_SEP.join(cols)}")
 
-    for col, ref in outgoing.items():
+    for ref, cols in cols_by_table((ref, col) for col, ref in outgoing.items()).items():
         if ref in tables:
-            lines.append(f"{focal_table} --> {ref} : {col}")
+            lines.append(f"{focal_table} --> {ref} : {cols}")
 
     lines.append("@enduml")
     return "\n".join(lines)
@@ -497,11 +562,19 @@ def puml_group_diagram(ginfo, tables, all_refs, column_order, tables_doc):
     hide_references таблицы - стрелки по этим её колонкам не рисуются.
     top / bottom - подсказка раскладке: стрелки к таблицам top и от таблиц bottom рисуются вверх (-up->),
     и Graphviz ставит такие таблицы выше связанных с ними.
+    Не связанные между собой соседи по списку top / bottom встают в один ряд в порядке списка.
+    left / right - то же по горизонтали (-left-> / -right->): несколько таблиц одной стороны встают столбиком
+    (невидимые связи в порядке списка, по горизонтали ставит только одна из них, остальные - norank). Стрелка задаёт
+    что-то одно: если концы разведены по left / right, то горизонталь, иначе top / bottom.
     """
     group_tables = ginfo.get("tables") or {}
     hide_fields = set(ginfo.get("hide_fields") or [])
-    top = set(ginfo.get("top") or [])
-    bottom = set(ginfo.get("bottom") or [])
+    def position(first_key, last_key):
+        first, last = set(ginfo.get(first_key) or []), set(ginfo.get(last_key) or [])
+        return lambda t: (t in last) - (t in first)
+
+    level = position("top", "bottom")
+    side = position("left", "right")
     lines = [PUML_HEADER]
 
     for tname in group_tables:
@@ -522,14 +595,34 @@ def puml_group_diagram(ginfo, tables, all_refs, column_order, tables_doc):
             lines.append(line)
         lines.append("}")
 
-    for tname, opts in group_tables.items():
-        if tname not in tables:
-            continue
-        refs = all_refs.get(tname, {})
-        for col, ref in refs.items():
-            if ref in group_tables and col not in (opts.get("hide_references") or []):
-                up = (ref in top and tname not in top) or (tname in bottom and ref not in bottom)
-                lines.append(f"{tname} -{'up' if up else ''}-> {ref} : {col}")
+    links = [(tname, ref, cols)
+             for tname, opts in group_tables.items() if tname in tables
+             for ref, cols in cols_by_table(
+                 (ref, col) for col, ref in all_refs.get(tname, {}).items()
+                 if ref in group_tables and col not in (opts.get("hide_references") or [])).items()]
+
+    # столбики: таблицы стороны, у которых есть горизонтальные стрелки
+    horizontal = {t for tname, ref, _ in links if side(tname) != side(ref) for t in (tname, ref)}
+    columns = [[t for t in ginfo.get(key) or [] if t in horizontal] for key in ("left", "right")]
+    # не средние таблицы столбика: их стрелки не должны тянуть в один ряд
+    stacked = {t for c in columns for i, t in enumerate(c) if i != (len(c) - 1) // 2}
+
+    for tname, ref, cols in links:
+        if side(ref) != side(tname):
+            direction = "left" if side(ref) < side(tname) else "right"
+            arrow = "-[norank]->" if tname in stacked or ref in stacked else f"-{direction}->"
+        else:
+            arrow = "-up->" if level(ref) < level(tname) else "-->"
+        lines.append(f"{tname} {arrow} {ref} : {cols}")
+
+    for c in columns:
+        lines += [f"{upper} -[hidden]down- {lower}" for upper, lower in zip(c, c[1:])]
+
+    # порядок в рядах top / bottom - как в списке; связанные между собой таблицы стоят в разных рядах
+    linked = {frozenset((tname, ref)) for tname, ref, _ in links}
+    for key in ("top", "bottom"):
+        row = [t for t in ginfo.get(key) or [] if t in tables and t not in horizontal]
+        lines += [f"{a} -[hidden]right- {b}" for a, b in zip(row, row[1:]) if frozenset((a, b)) not in linked]
 
     lines.append("@enduml")
     return "\n".join(lines)
@@ -573,7 +666,7 @@ def generate_html(schema, all_refs, doc, consts, template_file, output_file, var
         if puml:
             svg = run_plantuml(puml)
             if svg:
-                table_svgs[tname] = svg
+                table_svgs[tname] = center_labels(svg)
 
     # generate group diagrams
     group_svgs = {}
@@ -582,7 +675,7 @@ def generate_html(schema, all_refs, doc, consts, template_file, output_file, var
         if puml:
             svg = run_plantuml(puml)
             if svg:
-                group_svgs[gname] = svg
+                group_svgs[gname] = center_labels(svg)
 
     if PLANTUML_CACHE.exists():
         for f in PLANTUML_CACHE.glob("*.svg"):

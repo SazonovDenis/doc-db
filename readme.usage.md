@@ -159,6 +159,7 @@ diagrams:
     tables: [ Table1, Table2: { hide_references: [ column3 ] } ]  # no arrows for Table2.column3
     hide_fields: [ Table1 ]  # diagram tables without fields - header only
     top: [ Table1 ]          # layout hint: above the linked tables (bottom - below)
+    # left: [ Table1 ]       # same horizontally (right - right); several tables on a side are stacked
     hidden: true             # do not show the diagram; its tables still count as having a diagram
 tables:
   TableName:
@@ -191,6 +192,9 @@ Only the columns present in the file are shown, in the table's order; the order 
 columns are skipped. None of the four - error. `import-consts` skips such files, `gen-html` reads them itself.
 A Java class has other columns: the constant's value, its name in code, the comment.
 
+Tables of `top` and `bottom` stand in the order of the list. `top`/`bottom` and `left`/`right` may be combined. An arrow gets one hint: if `left`/`right` separate its ends, it is
+horizontal, otherwise `top`/`bottom` apply.
+
 Column order in the HTML - the primary key, then as listed in `db-desc.yaml`, the rest - references (FK)
 alphabetically, then the others alphabetically.
 
@@ -199,11 +203,12 @@ alphabetically, then the others alphabetically.
 Before generating, `gen-html` checks that `db-desc.yaml` contains nothing extra:
 
 - **[extra table]** - the table is not in the structure (removed or a typo), including in a diagram's list; a
-  `hide_fields`, `top`, `bottom` table is not in the diagram's list;
+  `hide_fields`, `top`, `bottom`, `left`, `right` table is not in the diagram's list;
 - **[extra column]** - the column is not in the structure (including a diagram's `hide_references`);
 - **[unknown key]** - a key not from the list above (for example, `descripton`);
 - **[duplicate]** - a value is repeated in a list (a diagram's `tables`, `hide_fields`, `top`, `bottom`,
-  `hide_references`);
+  `left`, `right`, `hide_references`);
+- **[bad value]** - a table is both in `top` and `bottom` (or `left` and `right`);
 - **[no file]** - the `.tsv` file from `constants_from` does not exist;
 - **[bad tsv]** - the first row of the `.tsv` has none of the headers `id`, `text`, `code`, `description`;
 - **[no constants]** - the class from `constants_from` is not in `db-consts.yaml`: the file is outdated, rerun

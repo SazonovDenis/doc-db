@@ -158,6 +158,7 @@ diagrams:
     tables: [ Table1, Table2: { hide_references: [ column3 ] } ]  # стрелки по column3 у Table2 не рисуются
     hide_fields: [ Table1 ]  # таблицы диаграммы без полей - только заголовок
     top: [ Table1 ]          # подсказка раскладке: выше связанных таблиц (bottom - ниже)
+    # left: [ Table1 ]       # то же по горизонтали (right - правее); несколько таблиц сбоку - столбиком
     hidden: true             # не показывать диаграмму; её таблицы всё равно считаются имеющими диаграмму
 tables:
   TableName:
@@ -189,6 +190,9 @@ tables:
 пропускаются. Нет ни одной из четырёх - ошибка. `import-consts` такие файлы пропускает, `gen-html` читает их сам.
 У Java-класса колонки другие: значение константы, имя в коде, комментарий.
 
+Таблицы `top` и `bottom` стоят в порядке списка. `top`/`bottom` и `left`/`right` можно задавать вместе. Стрелка получает одну подсказку: если `left`/`right` разводят
+её концы, она горизонтальная, иначе действуют `top`/`bottom`.
+
 Порядок колонок в HTML - первичный ключ, затем как перечислены в `db-desc.yaml`, остальные - ссылки (FK) по алфавиту,
 затем прочие по алфавиту.
 
@@ -197,11 +201,12 @@ tables:
 `gen-html` до генерации проверяет, что в `db-desc.yaml` нет лишнего:
 
 - **[extra table]** - таблицы нет в структуре (удалена или опечатка), в том числе в списке диаграммы; таблицы из
-  `hide_fields`, `top`, `bottom` нет в списке диаграммы;
+  `hide_fields`, `top`, `bottom`, `left`, `right` нет в списке диаграммы;
 - **[extra column]** - колонки нет в структуре (в том числе в `hide_references` диаграммы);
 - **[unknown key]** - ключ не из списка выше (например, `descripton`);
-- **[duplicate]** - значение повторяется в списке (`tables`, `hide_fields`, `top`, `bottom`, `hide_references`
-  диаграммы);
+- **[duplicate]** - значение повторяется в списке (`tables`, `hide_fields`, `top`, `bottom`, `left`, `right`,
+  `hide_references` диаграммы);
+- **[bad value]** - таблица и в `top`, и в `bottom` (или в `left` и `right`);
 - **[no file]** - файла `.tsv` из `constants_from` нет;
 - **[bad tsv]** - в первой строке `.tsv` нет ни одного из заголовков `id`, `text`, `code`, `description`;
 - **[no constants]** - класса из `constants_from` нет в `db-consts.yaml`: файл устарел, перезапустите `import-consts`.
