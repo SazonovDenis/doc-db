@@ -5,9 +5,9 @@
 <title>{{ doc.title | default(t.default_title) }}</title>
 <style>
 /* Размеры шрифта - пять:
-   --fs-1 общий заголовок, --fs-2 заголовки разделов и имя таблицы, --fs-3 подразделы,
+   --fs-1 общий заголовок, --fs-2 заголовки разделов, имя таблицы и заголовок диаграммы, --fs-3 подразделы,
    --fs-4 основной текст (описания, флаги, подписи), --fs-5 мелкий - только содержимое констант / .tsv.
-   Цвета: --c-main главное, --c-second второстепенное, --c-link ссылки; имя таблицы и разделы - --c-head */
+   Цвета: --c-main главное, --c-second второстепенное, --c-link ссылки; имя таблицы, заголовок диаграммы и разделы - --c-head */
 :root {
   --fs-1: 22px; --fs-2: 17px; --fs-3: 15px; --fs-4: 14px; --fs-5: 12px;
   --c-main: #222; --c-second: #777; --c-link: #2688d4; --c-head: #1a5fa0;
@@ -35,6 +35,8 @@ ul.toc li a { color: var(--c-head); }
 
 /* Diagrams */
 .diagram-group { margin-bottom: 28px; }
+/* заголовок диаграммы - размером и цветом имени таблицы */
+.diagram-group > h3 { font-size: var(--fs-2); color: var(--c-head); }
 /* область диаграммы - до правого края окна, а не до поля страницы: сжимается только когда не влезает в окно */
 .diagram-wrapper { overflow-x: auto; margin: 4px calc(-1 * var(--pad-x)) 12px 0; }
 /* !important - PlantUML пишет высоту в style самого svg, и без него сжималась только ширина: диаграмма искажалась */
@@ -47,7 +49,11 @@ ul.toc li a { color: var(--c-head); }
 .table-header h2 { margin: 0; border: none; }
 .table-title { color: var(--c-main); }
 /* ширина - как у таблицы полей: длинные строки описания читать тяжело */
-.table-desc { color: var(--c-main); font-style: italic; margin-bottom: 6px; line-height: 1.5; white-space: pre-wrap; max-width: 50rem; }
+.table-desc { color: var(--c-main); font-style: italic; margin-bottom: 6px; line-height: 1.5; max-width: 50rem; }
+/* описания - абзацами (фильтр paragraphs) */
+.table-desc p, .col-note p { margin: 0; }
+.table-desc p + p { margin-top: 0.5em; }
+.col-note p + p { margin-top: 0.35em; }
 .table-diag-list { color: var(--c-main); margin-bottom: 8px; }
 .consts-source { font-weight: normal; color: var(--c-second); margin-left: 8px; }
 .col-consts-title { margin-top: 4px; color: var(--c-main); }
@@ -64,7 +70,7 @@ table.fields td { padding: 3px 10px 0; border: 1px solid #ddd; vertical-align: t
 /* стрелка ссылки крупнее текста, как на диаграммах; line-height - чтобы не раздувала строку;
    top - символ → сидит низко, поднимаем к середине строчных букв */
 .col-arrow { font-size: 1.6em; line-height: 1; vertical-align: middle; position: relative; top: -0.2em; }
-.col-note { color: var(--c-main); font-style: italic; white-space: pre-line; }
+.col-note { color: var(--c-main); font-style: italic; }
 .col-flag { color: var(--c-second); }
 .col-values { color: var(--c-second); white-space: normal; max-width: 18rem; }
 
@@ -155,7 +161,7 @@ table.consts td { padding: 2px 8px; border: 1px solid #ddd; color: var(--c-main)
 {% for gname, ginfo in diagrams_doc.items() %}
 <div class="diagram-group">
   <h3><a id="diag_{{ gname }}"></a>{{ ginfo.title | default(gname) }}</h3>
-  {% if ginfo.description %}<div class="table-desc">{{ ginfo.description }}</div>{% endif %}
+  {% if ginfo.description %}<div class="table-desc">{{ ginfo.description | paragraphs }}</div>{% endif %}
   {% if group_svgs.get(gname) %}
   <div class="diagram-wrapper">{{ group_svgs[gname] }}</div>
   {% else %}
@@ -186,7 +192,7 @@ table.consts td { padding: 2px 8px; border: 1px solid #ddd; color: var(--c-main)
     <h2><a id="tbl_{{ tname }}"></a>{{ tname }}</h2>
     {% if tdoc.title %}<span class="table-title">{{ tdoc.title }}</span>{% endif %}
   </div>
-  {% if tdoc.description %}<div class="table-desc">{{ tdoc.description }}</div>{% endif %}
+  {% if tdoc.description %}<div class="table-desc">{{ tdoc.description | paragraphs }}</div>{% endif %}
   {% set tbl_diagrams = [] %}
   {% for gname, ginfo in diagrams_doc.items() if tname in (ginfo.tables or []) %}
     {% if tbl_diagrams.append((gname, ginfo)) %}{% endif %}
@@ -223,7 +229,7 @@ table.consts td { padding: 2px 8px; border: 1px solid #ddd; color: var(--c-main)
         <input type="checkbox" class="consts-toggle" id="{{ ctoggle }}">
         {%- endif %}
         {%- if cdoc.title %}<div>{{ cdoc.title }}</div>{% endif %}
-        {%- if cdoc.description %}<div class="col-note">{{ cdoc.description | trim }}{% if cconsts %} {{ cshort_html }}{% endif %}</div>
+        {%- if cdoc.description %}<div class="col-note">{{ cdoc.description | paragraphs(cshort_html if cconsts else "") }}</div>
         {%- elif cconsts %}<div>{{ cshort_html }}</div>{% endif %}
         {%- if cconsts %}
         <div class="consts-full">

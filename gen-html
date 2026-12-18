@@ -645,6 +645,17 @@ def order_columns(cols, pk, tdoc, refs):
 # HTML generation
 # ---------------------------------------------------------------------------
 
+def paragraphs(text, tail=""):
+    """Описание в абзацы, как в HTML: строки подряд - один абзац, пустая строка - граница абзацев.
+    tail - в конец последнего абзаца (через пробел)."""
+    paras = [" ".join(line.strip() for line in block.splitlines() if line.strip())
+             for block in re.split(r"\n\s*\n", str(text or "").strip())]
+    paras = [p for p in paras if p]
+    if tail:
+        paras = paras[:-1] + [f"{paras[-1]} {tail}" if paras else tail]
+    return "".join(f"<p>{p}</p>" for p in paras)
+
+
 def generate_html(schema, all_refs, doc, consts, template_file, output_file, variables):
     tables_doc = doc.get("tables") or {}
     all_diagrams = doc.get("diagrams") or {}
@@ -688,6 +699,7 @@ def generate_html(schema, all_refs, doc, consts, template_file, output_file, var
     # Каталог шаблона, затем SCRIPT_DIR: свой шаблон может расширять template.html.j2
     env = Environment(loader=FileSystemLoader([str(template_file.parent), str(SCRIPT_DIR)]), autoescape=False,
                       trim_blocks=True, lstrip_blocks=True)
+    env.filters["paragraphs"] = paragraphs
     tmpl = env.get_template(template_file.name)
 
     html = tmpl.render(
